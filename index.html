@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Panel Muse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface2:#f3f5f9; --ink:#0e1526; --muted:#64748b; --muted2:#94a3b8;
+  --line:#e2e8f0; --accent:#5b4dff; --violet:#7c6cff;
+  --green:#059669; --amber:#d97706; --red:#dc2626;
+  --green-bg:#ecfdf5; --amber-bg:#fffbeb; --violet-bg:#eef2ff;
+  --radius:20px; color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#080c16; --surface:#111827; --surface2:#0f172a; --ink:#f1f5f9; --muted:#94a3b8; --muted2:#64748b; --line:#1e293b; --accent:#8b7fff; --violet:#a78bfa; --green:#34d399; --amber:#fbbf24; --red:#f87171; --green-bg:#064e3b33; --amber-bg:#78350f33; --violet-bg:#312e8133; }
+}
+*{box-sizing:border-box} html,body{margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));-webkit-font-smoothing:antialiased}
+button,a.btn{min-height:44px} .mono{font-family:"JetBrains Mono",monospace} a{color:inherit}
+input,select,textarea{font:inherit;color:var(--ink)}
+input[type="text"],input[type="number"],input[type="datetime-local"],textarea,select{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-height:44px}
+label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* WIDGET — compact, never scrolls */
+#widget{display:none}
+html[data-hatch-view="widget"] #app{display:none}
+html[data-hatch-view="widget"] #widget{display:block}
+#widget{width:100%;height:100vh;height:100dvh;overflow:hidden;padding:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink)}
+.widget-inner{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px;height:100%;display:flex;flex-direction:column;justify-content:center;gap:4px;overflow:hidden}
+.widget-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.widget-big{font-size:38px;line-height:40px;font-weight:800;letter-spacing:-.04em}
+.widget-big small{font-size:20px}
+.widget-sub{font-size:12px;line-height:16px;color:var(--muted)}
+.widget-row{display:none}
+html[data-hatch-size="medium"] .widget-row,html[data-hatch-size="large"] .widget-row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
+html[data-hatch-size="medium"] .widget-big{font-size:36px;line-height:38px}
+html[data-hatch-size="large"] .widget-big{font-size:48px;line-height:52px}
+html[data-hatch-size="large"] .widget-inner{justify-content:space-between;padding:16px}
+html[data-hatch-size="watch"] .widget-sub,html[data-hatch-size="watch_round"] .widget-sub{display:none}
+
+/* APP */
+#app{max-width:1180px;margin:0 auto;padding:20px 18px 28px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.greet h1{font-size:28px;line-height:32px;letter-spacing:-.03em;margin:0;font-weight:800}
+.greet p{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:20px;max-width:620px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-bg);flex-shrink:0}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn-primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(prefers-color-scheme:dark){.btn-primary{background:#f1f5f9;color:#0f172a;border-color:#f1f5f9}}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h2{font-size:15px;line-height:20px;margin:0;font-weight:700}
+.card h3{font-size:13px;margin:0;font-weight:700}
+.eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.hero{grid-column:span 7;display:grid;grid-template-columns:176px 1fr;gap:20px;align-items:center;overflow:hidden;position:relative}
+.ring-wrap{width:168px;height:168px;position:relative;margin:0 auto}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-center strong{font-size:40px;line-height:1;letter-spacing:-.04em}
+.ring-center span{font-size:11px;color:var(--muted);font-weight:700;margin-top:4px;letter-spacing:.06em}
+.hero-copy p{color:var(--muted);font-size:14px;line-height:21px;margin:8px 0 14px}
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini-stat{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.mini-stat b{display:block;font-size:16px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.mini-stat span{font-size:12px;color:var(--muted);font-weight:600}
+.side{grid-column:span 5;display:flex;flex-direction:column;gap:14px}
+.kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi b{font-size:24px;letter-spacing:-.03em;display:block;margin-top:6px;overflow-wrap:anywhere}
+.kpi p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:18px}
+.progress{height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .3s}
+.countdown{display:flex;gap:8px;margin-top:10px}
+.cd{flex:1;text-align:center;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 4px}
+.cd b{display:block;font-size:20px}.cd span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.config{grid-column:span 12}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.form-grid .wide{grid-column:span 2}
+.week{grid-column:span 7}
+.week-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:8px 12px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted);min-height:36px}
+.seg button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:148px;margin-top:16px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar-track{width:100%;max-width:44px;height:108px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;display:flex;align-items:flex-end;overflow:hidden}
+.bar-fill{width:100%;background:linear-gradient(180deg,var(--violet),var(--accent));border-radius:10px;transition:height .3s}
+.bar-col span{font-size:12px;font-weight:700;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);line-height:19px;margin-top:12px}
+.approvals{grid-column:span 5}
+.approval{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--surface)}
+.approval p{margin:6px 0 0;font-size:13px;line-height:19px;color:var(--muted)}
+.tag{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:5px 8px;border-radius:999px;white-space:nowrap;background:var(--violet-bg);color:var(--accent);border:1px solid #6366f133}
+.approval-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.approval-actions button{flex:1;min-width:100px;border-radius:999px;padding:10px 12px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--surface2);color:var(--ink)}
+.approval-actions button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.approval.done{opacity:.6}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--muted);font-size:13px;line-height:19px;margin-top:12px}
+.features{grid-column:span 12}
+.feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.feat{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface2)}
+.feat h3{margin:8px 0 4px;font-size:14px}.feat p{margin:0;font-size:13px;line-height:19px;color:var(--muted)}
+.feat-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--surface);border:1px solid var(--line)}
+.howto{grid-column:span 7}.links-card{grid-column:span 5}
+.howto ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:13px;line-height:21px}
+.howto code,.mono{font-family:"JetBrains Mono",monospace;font-size:.92em}
+.howto pre{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto;font-size:12px;line-height:18px}
+.link-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.link-item{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;background:var(--surface2);min-height:44px}
+.link-item b{font-size:13px;display:block}.link-item span{font-size:12px;color:var(--muted)}.link-item i{font-style:normal;font-size:18px;color:var(--muted)}
+.foot{margin-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);max-width:560px;width:calc(100vw - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media(max-width:900px){.hero,.week,.approvals,.howto,.links-card{grid-column:span 12}.side{grid-column:span 12}.hero{grid-template-columns:1fr}.feat-grid{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr 1fr}.greet h1{font-size:24px}}
+@media(max-width:520px){#app{padding:16px 14px 24px}.feat-grid,.kpi-row,.hero-stats,.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:span 1}.bars{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- WIDGET -->
+<section id="widget" aria-label="Widget Panel Muse">
+  <div class="widget-inner">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span class="widget-label">Uso semanal</span>
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:block;flex-shrink:0"></span>
+    </div>
+    <div class="widget-big"><span data-bind="pct">—</span><small>%</small></div>
+    <div class="widget-sub">Configura tus datos en el panel completo.</div>
+    <div class="widget-row">
+      <div><div class="widget-label">Reseteo</div><div style="font-weight:800;font-size:13px;margin-top:2px" data-bind="resetShort">Sin fecha</div></div>
+      <div style="text-align:right"><div class="widget-label">Extra</div><div style="font-weight:800;font-size:13px;margin-top:2px" data-bind="extraShort">—</div></div>
+      <div style="text-align:right"><div class="widget-label">Pendientes</div><div style="font-weight:800;font-size:13px;margin-top:2px" data-bind="pendingShort">0</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<main id="app">
+  <header class="topbar">
+    <div class="greet">
+      <div class="eyebrow"><span id="clock">--:--</span> · Panel para tablet y navegador</div>
+      <h1 id="greeting">Tu panel de Muse</h1>
+      <p>Herramienta para quien desarrolla con IA: cuánto llevas del límite de tokens, cómo va tu semana y qué tienes por aceptar. Genérica y configurable — cada persona pone sus propios datos.</p>
+    </div>
+    <div class="top-actions">
+      <span class="pill"><span class="dot"></span> <span id="planPill">Sin datos todavía</span></span>
+      <span class="pill" id="lastUpdated" title="Última vez que aplicaste datos en esta pestaña">Última actualización: —</span>
+      <button class="btn" id="refreshBtn">↻ Actualizar</button>
+      <button class="btn" id="jsonBtn">Pegar JSON</button>
+      <a class="btn btn-primary" href="https://gadgets.muse.ai" target="_blank" rel="noopener">Abrir Muse · Gadgets →</a>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card hero" aria-label="Uso semanal">
+      <div class="ring-wrap" aria-hidden="true">
+        <svg width="168" height="168" viewBox="0 0 176 176">
+          <circle cx="88" cy="88" r="74" fill="none" stroke="var(--line)" stroke-width="14"/>
+          <circle id="ringFg" cx="88" cy="88" r="74" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" transform="rotate(-90 88 88)"/>
+        </svg>
+        <div class="ring-center"><strong id="ringPct">—%</strong><span>USO SEMANAL</span></div>
+      </div>
+      <div class="hero-copy">
+        <div class="eyebrow">Límite semanal · Tus datos, en tiempo real</div>
+        <h2 style="font-size:22px;line-height:26px;margin-top:6px" id="heroTitle">Pon tus datos abajo y este panel cobra vida.</h2>
+        <p id="heroText">Sin cuentas ni claves. Escribe tu uso en «Tus datos» y el anillo, la cuenta atrás y el gráfico se actualizan al instante, solo en esta pestaña.</p>
+        <div class="hero-stats">
+          <div class="mini-stat"><b class="mono" id="statExtra">—</b><span>tokens adicionales</span></div>
+          <div class="mini-stat"><b id="statReset">Sin fecha</b><span>próximo reseteo semanal</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="side">
+      <div class="kpi-row">
+        <section class="card kpi"><div class="eyebrow">Plan</div><b id="kpiPlan">—</b><p>El nombre de plan que escribas en «Tus datos».</p></section>
+        <section class="card kpi"><div class="eyebrow">Tokens usados</div><b class="mono" id="kpiUsed">—</b><p id="kpiUsedSub">de — de límite semanal</p><div class="progress"><i id="usedBar" style="width:0%"></i></div></section>
+      </div>
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Cuenta atrás para el reseteo</h2><span class="tag" id="resetTag">Sin fecha</span></div>
+        <div class="countdown">
+          <div class="cd"><b class="mono" id="cd-d">—</b><span>Días</span></div>
+          <div class="cd"><b class="mono" id="cd-h">—</b><span>Horas</span></div>
+          <div class="cd"><b class="mono" id="cd-m">—</b><span>Min</span></div>
+          <div class="cd"><b class="mono" id="cd-s">—</b><span>Seg</span></div>
+        </div>
+        <p class="note" style="margin-top:10px" id="resetNote">Añade la fecha de reseteo en «Tus datos» y verás aquí la cuenta atrás en directo.</p>
+      </section>
+    </div>
+
+    <section class="card config" aria-label="Tus datos">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><div class="eyebrow">Configuración</div><h2 style="margin-top:4px;font-size:18px">Tus datos</h2></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="saveBtn" type="button">Guardar</button>
+          <button class="btn" id="exportBtn" type="button">Exportar JSON</button>
+          <button class="btn" id="importBtn" type="button">Importar JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+          <button class="btn" id="demoBtn" type="button">Cargar ejemplo genérico</button>
+          <button class="btn" id="clearBtn" type="button">Vaciar</button>
+        </div>
+      </div>
+      <p class="note" style="margin-top:6px">Se guarda solo en este navegador, en este dispositivo, y se carga solo al abrir el panel. Nunca se envía a ningún servidor. Exporta el JSON como copia de seguridad.</p>
+      <form class="form-grid" id="configForm">
+        <div><label for="f-plan">Nombre del plan</label><input type="text" id="f-plan" placeholder="Ej.: Gratuito, Pro…" autocomplete="off"></div>
+        <div><label for="f-pct">Uso semanal (%)</label><input type="number" id="f-pct" min="0" max="100" step="0.1" placeholder="0 – 100"></div>
+        <div><label for="f-reset">Fecha y hora de reseteo</label><input type="datetime-local" id="f-reset"></div>
+        <div><label for="f-used">Tokens usados esta semana</label><input type="number" id="f-used" min="0" step="1" placeholder="Ej.: 1200000"></div>
+        <div><label for="f-limit">Límite semanal (tokens)</label><input type="number" id="f-limit" min="0" step="1" placeholder="Ej.: 5000000"></div>
+        <div><label for="f-extra">Tokens adicionales</label><input type="number" id="f-extra" min="0" step="1" placeholder="Ej.: 0"></div>
+        <div class="wide"><label for="f-note">Nota de la semana (opcional)</label><input type="text" id="f-note" placeholder="Ej.: Semana de lanzamiento, uso intensivo el martes…" autocomplete="off"></div>
+        <div><label for="f-today">Uso de hoy (%) — para el gráfico</label><input type="number" id="f-today" min="0" max="100" step="0.1" placeholder="0 – 100"></div>
+      </form>
+    </section>
+
+    <section class="card week" aria-label="Uso por día">
+      <div class="week-head">
+        <div><div class="eyebrow">Actividad</div><h2 style="margin-top:4px">Tu semana de un vistazo</h2></div>
+        <div class="seg" role="tablist" aria-label="Vista de uso">
+          <button class="active" data-view="semana">Semana</button>
+          <button data-view="hoy">Hoy</button>
+          <button data-view="total">Total</button>
+        </div>
+      </div>
+      <div class="bars" id="bars" aria-label="Gráfico semanal: la barra de hoy refleja el uso de hoy que configures; el resto reparte el uso semanal">
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Lun</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Mar</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Mié</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Jue</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Vie</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Sáb</span></div>
+        <div class="bar-col"><div class="bar-track"><div class="bar-fill" data-bar style="height:3%"></div></div><span>Dom</span></div>
+      </div>
+      <p class="note" id="weekNote">Configura tu % semanal y el de hoy para ver el reparto. Sin datos, el gráfico se queda a cero.</p>
+    </section>
+
+    <section class="card approvals" aria-label="Pendientes por aceptar">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div><div class="eyebrow">Bandeja de decisiones</div><h2 style="margin-top:4px">Por aceptar</h2></div>
+        <span class="pill" id="pendingCount" style="font-size:12px">0 pendientes</span>
+      </div>
+      <p class="note" style="margin-top:6px">Permisos que te han pedido, despliegues esperando tu OK, decisiones pendientes… Apúntalos aquí y márcalos como aprobados o denegados al decidir.</p>
+      <p style="margin:10px 0 0"><a href="https://gadgets.muse.ai" target="_blank" rel="noopener" style="font-size:13px;font-weight:700">Ajustes de Muse · Dispositivos y gadgets →</a></p>
+      <div id="approvalList"></div>
+      <div class="empty" id="approvalEmpty">Sin pendientes. Cuando algo espere tu OK, añádelo con el formulario de aquí abajo.</div>
+      <form id="approvalForm" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
+        <div><label for="a-title">Nuevo pendiente — título</label><input type="text" id="a-title" placeholder="Ej.: Aprobar un despliegue" required></div>
+        <div><label for="a-desc">Detalle (opcional)</label><input type="text" id="a-desc" placeholder="Qué se te pide y qué implica aceptarlo"></div>
+        <button class="btn btn-primary" type="submit">+ Añadir pendiente</button>
+      </form>
+    </section>
+
+    <section class="card features" aria-label="Proyectos">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><div class="eyebrow">Tu trabajo con IA</div><h2 style="margin-top:4px;font-size:18px">Proyectos</h2></div>
+        <button class="btn btn-primary" id="addMineBtn" type="button">Añadir mis proyectos</button>
+      </div>
+      <p class="note" id="addMineHint" style="margin-top:6px;display:none">Pega abajo el enlace de GitHub o escribe <span class="mono">usuario/repositorio</span> y pulsa Añadir: si es público, el panel trae solo el nombre, la descripción y el último cambio.</p>
+      <form id="projectForm" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:220px"><label for="p-input">Añadir proyecto</label><input type="text" id="p-input" placeholder="Pega un enlace de GitHub o escribe usuario/repositorio" autocomplete="off"></div>
+        <button class="btn btn-primary" type="submit">Añadir</button>
+      </form>
+      <p class="note" id="projectStatus" style="margin-top:8px" role="status"></p>
+      <div class="feat-grid" id="projectGrid" style="grid-template-columns:repeat(2,1fr)"></div>
+      <div class="empty" id="projectEmpty" style="display:none">Sin proyectos. Pega arriba el primero y aparecerá aquí.</div>
+    </section>
+
+    <section class="card features" aria-label="Para qué sirve">
+      <div class="eyebrow">La parafernalia, ordenada</div><h2 style="margin-top:4px;font-size:18px">Pensado para dejarlo abierto en la tablet</h2>
+      <div class="feat-grid">
+        <div class="feat"><div class="feat-icon">◔</div><h3>Límite siempre visible</h3><p>El % semanal en grande, con el anillo de progreso y cuánto te queda hasta el reseteo.</p></div>
+        <div class="feat"><div class="feat-icon">✓</div><h3>Bandeja de OKs</h3><p>Todo lo que espera tu permiso en una lista, en vez de perderse entre conversaciones.</p></div>
+        <div class="feat"><div class="feat-icon">⏱</div><h3>Cuenta atrás viva</h3><p>Días, horas, minutos y segundos hasta que el contador semanal vuelve a cero.</p></div>
+        <div class="feat"><div class="feat-icon">⌘</div><h3>Sin claves, sin cuentas</h3><p>HTML estático de un solo archivo. Se despliega en cualquier hosting, también en EasyPanel.</p></div>
+      </div>
+    </section>
+
+    <section class="card howto" aria-label="Cómo usarlo">
+      <div class="eyebrow">README</div><h2 style="margin-top:4px">Cómo usarlo y poner tus datos</h2>
+      <ol>
+        <li>Abre esta página en tu tablet o navegador y déjala en una pestaña fija.</li>
+        <li>Rellena <strong>Tus datos</strong>: plan, % semanal, tokens, límite, extra y reseteo. Todo se actualiza al instante.</li>
+        <li>O pulsa <strong>Pegar JSON</strong> y pega tus datos de una vez.</li>
+        <li>Añade tus pendientes en <strong>Por aceptar</strong> y márcalos al decidir.</li>
+      </ol>
+      <p class="note">Formato JSON aceptado (todos los campos opcionales):</p>
+      <pre class="mono">{
+  "plan": "Gratuito",
+  "weeklyUsedPct": 23,
+  "usedTokens": 1200000,
+  "weeklyLimitTokens": 5000000,
+  "extraTokens": 0,
+  "resetAt": "2026-12-31T23:59"
+}</pre>
+      <p class="note">Código abierto en GitHub como <span class="mono">pabloroche/panel-muse</span>. Sin datos de nadie dentro: cada persona usa los suyos, que nunca salen de su navegador.</p>
+    </section>
+
+    <section class="card links-card" aria-label="Accesos rápidos">
+      <div class="eyebrow">Accesos</div><h2 style="margin-top:4px">Gadgets y Muse</h2>
+      <div class="link-list">
+        <a class="link-item" href="https://github.com/facebookincubator/muse-gadget-sdk" target="_blank" rel="noopener"><div><b>muse-gadget-sdk</b><span>Kit DIY ESP32 / Raspberry Pi de Meta</span></div><i>→</i></a>
+        <a class="link-item" href="https://gadgets.muse.ai" target="_blank" rel="noopener"><div><b>gadgets.muse.ai</b><span>Token gratuito para emparejar un gadget</span></div><i>→</i></a>
+        <a class="link-item" href="https://www.meta.com/muse-charm/" target="_blank" rel="noopener"><div><b>Muse Charm oficial</b><span>El dispositivo oficial, sin bricolaje</span></div><i>→</i></a>
+        <a class="link-item" href="https://github.com/pabloroche/panel-muse" target="_blank" rel="noopener"><div><b>pabloroche/panel-muse</b><span>Código de este panel, en GitHub</span></div><i>→</i></a>
+      </div>
+      <div style="margin-top:14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px">
+        <b style="font-size:13px">Idea para la tablet</b>
+        <p style="margin:6px 0 0;font-size:13px;line-height:19px;color:var(--muted)">Déjalo abierto y enchufado junto al teclado: tu segunda pantalla de Muse, con el límite y los OKs pendientes de un vistazo.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>Panel Muse · Open source (MIT) · Tus datos se guardan solo en este navegador.</span>
+    <span>Elaborado por Pablo Roche</span>
+  </footer>
+</main>
+
+<dialog id="jsonDialog" aria-label="Pegar datos en JSON">
+  <form method="dialog" style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:18px">Pega tus datos en JSON</h2>
+    <p style="margin:0;font-size:13px;line-height:19px;color:var(--muted)">Campos: <span class="mono">plan, weeklyUsedPct, usedTokens, weeklyLimitTokens, extraTokens, resetAt, todayPct, note</span>. Los que falten se quedan como estén.</p>
+    <textarea id="jsonInput" rows="9" class="mono" placeholder='{"weeklyUsedPct": 23, "resetAt": "2026-12-31T23:59"}'></textarea>
+    <div id="jsonError" style="display:none;color:var(--red);font-size:13px;font-weight:700"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-primary" id="jsonApply" style="flex:1">Aplicar datos</button>
+      <button type="submit" class="btn" style="flex:1">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var state = { plan:'', pct:null, used:null, limit:null, extra:null, resetAt:null, todayPct:null, note:'' };
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n){ if(n===null||n===undefined||isNaN(n)) return '—'; return new Intl.NumberFormat('es-ES').format(n); };
+  var fmtCompact = function(n){ if(n===null||n===undefined||isNaN(n)) return '—'; if(Math.abs(n)>=1e9) return (n/1e9).toFixed(n%1e9===0?0:1).replace('.',',')+'B'; if(Math.abs(n)>=1e6) return (n/1e6).toFixed(n%1e6===0?0:1).replace('.',',')+'M'; if(Math.abs(n)>=1e3) return (n/1e3).toFixed(n%1e3===0?0:1).replace('.',',')+'k'; return String(n); };
+
+  // Clock + greeting (generic, no personal data)
+  function tickClock(){
+    try{
+      var now=new Date();
+      $('clock').textContent = new Intl.DateTimeFormat('es-ES',{weekday:'long',hour:'2-digit',minute:'2-digit'}).format(now);
+      var h=now.getHours();
+      $('greeting').textContent = h<7?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
+    }catch(e){}
+  }
+
+  function render(){
+    var pct = (state.pct===null||isNaN(state.pct)) ? null : Math.max(0,Math.min(100,state.pct));
+    // Derived pct from tokens if % empty
+    if(pct===null && state.used!==null && state.limit) pct = Math.max(0,Math.min(100, state.used/state.limit*100));
+    $('ringPct').textContent = pct===null ? '—%' : (Math.round(pct*10)/10).toString().replace('.',',')+'%';
+    $('ringFg').style.strokeDashoffset = pct===null ? 465 : (465 - 465*pct/100);
+    document.querySelectorAll('[data-bind="pct"]').forEach(function(el){ el.textContent = pct===null?'—':Math.round(pct); });
+    $('planPill').textContent = state.plan ? ('Plan: '+state.plan) : 'Sin datos todavía';
+    $('kpiPlan').textContent = state.plan || '—';
+    $('kpiUsed').textContent = fmtCompact(state.used);
+    $('kpiUsedSub').textContent = 'de ' + fmt(state.limit) + ' de límite semanal';
+    $('usedBar').style.width = (pct===null?0:pct)+'%';
+    $('statExtra').textContent = state.extra===null?'—':fmt(state.extra)+' ('+fmtCompact(state.extra)+')';
+    document.querySelectorAll('[data-bind="extraShort"]').forEach(function(el){ el.textContent = fmtCompact(state.extra); });
+    // Reset
+    if(state.resetAt){
+      var d=new Date(state.resetAt);
+      var label=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);
+      $('statReset').textContent=label; $('resetTag').textContent=label;
+      $('resetNote').textContent='El '+new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(d)+' el uso semanal vuelve a 0%.';
+      document.querySelectorAll('[data-bind="resetShort"]').forEach(function(el){ el.textContent=label; });
+    } else {
+      $('statReset').textContent='Sin fecha'; $('resetTag').textContent='Sin fecha';
+      $('resetNote').textContent='Añade la fecha de reseteo en «Tus datos» y verás aquí la cuenta atrás en directo.';
+      document.querySelectorAll('[data-bind="resetShort"]').forEach(function(el){ el.textContent='Sin fecha'; });
+    }
+    // Hero copy
+    if(pct===null && !state.plan){
+      $('heroTitle').textContent='Pon tus datos abajo y este panel cobra vida.';
+      $('heroText').textContent='Sin cuentas ni claves. Escribe tu uso en «Tus datos» y el anillo, la cuenta atrás y el gráfico se actualizan al instante y se quedan guardados en este navegador.';
+    } else if(pct!==null && pct<50){
+      $('heroTitle').textContent='Vas bien: te queda margen de sobra esta semana.';
+      $('heroText').textContent=(state.note? state.note+' · ':'')+'Llevas el '+(Math.round(pct*10)/10).toString().replace('.',',')+'% del límite semanal'+(state.plan? ' en plan '+state.plan:'')+'.';
+    } else if(pct!==null && pct<85){
+      $('heroTitle').textContent='Uso moderado: más de la mitad del límite consumido.';
+      $('heroText').textContent=(state.note? state.note+' · ':'')+'Llevas el '+(Math.round(pct*10)/10).toString().replace('.',',')+'% del límite semanal. Vigila el ritmo hasta el reseteo.';
+    } else if(pct!==null){
+      $('heroTitle').textContent='Cerca del límite: dosifica lo que queda de semana.';
+      $('heroText').textContent=(state.note? state.note+' · ':'')+'Llevas el '+(Math.round(pct*10)/10).toString().replace('.',',')+'% del límite semanal.';
+    }
+    renderBars(currentView, pct);
+    tickCountdown();
+  }
+
+  var currentView='semana';
+  function renderBars(view, pct){
+    var bars=document.querySelectorAll('[data-bar]');
+    var todayIdx=(new Date().getDay()+6)%7; // Mon=0
+    var today = state.todayPct!==null && !isNaN(state.todayPct) ? Math.max(0,Math.min(100,state.todayPct)) : null;
+    var total = pct===null?0:pct;
+    bars.forEach(function(bar,i){
+      var h=3;
+      if(view==='hoy'){ h = (i===todayIdx && today!==null) ? Math.max(3,today) : 3; }
+      else if(view==='total'){ h = Math.max(3,total); }
+      else { // semana: today gets todayPct, rest share the remainder evenly as a simple visual split
+        if(i===todayIdx && today!==null) h=Math.max(3,today);
+        else if(i<todayIdx) h=Math.max(3, Math.max(0,total-(today||0))/Math.max(1,todayIdx) || 3);
+        else h=3;
+      }
+      bar.style.height=h+'%';
+      bar.parentElement.parentElement.style.opacity = (view==='hoy' && i!==todayIdx) ? .45 : 1;
+    });
+    var notes={
+      semana:'Reparto orientativo de tu semana: hoy usa el % que configures y el resto se reparte entre los días ya pasados. Sin datos, el gráfico se queda a cero.',
+      hoy:'Vista de hoy: solo cuenta el % de hoy que pongas en «Tus datos».',
+      total:'Vista total: todas las barras al nivel de tu % semanal configurado.'
+    };
+    $('weekNote').textContent=notes[view];
+  }
+
+  function tickCountdown(){
+    if(!state.resetAt){ ['cd-d','cd-h','cd-m','cd-s'].forEach(function(id){ $(id).textContent='—'; }); return; }
+    var diff=new Date(state.resetAt).getTime()-Date.now(); if(diff<0)diff=0;
+    $('cd-d').textContent=Math.floor(diff/86400000);
+    $('cd-h').textContent=String(Math.floor(diff%86400000/3600000)).padStart(2,'0');
+    $('cd-m').textContent=String(Math.floor(diff%3600000/60000)).padStart(2,'0');
+    $('cd-s').textContent=String(Math.floor(diff%60000/1000)).padStart(2,'0');
+  }
+
+  function readForm(){
+    state.plan=$('f-plan').value.trim();
+    state.pct=$('f-pct').value===''?null:parseFloat($('f-pct').value);
+    state.used=$('f-used').value===''?null:parseFloat($('f-used').value);
+    state.limit=$('f-limit').value===''?null:parseFloat($('f-limit').value);
+    state.extra=$('f-extra').value===''?null:parseFloat($('f-extra').value);
+    state.resetAt=$('f-reset').value||null;
+    state.todayPct=$('f-today').value===''?null:parseFloat($('f-today').value);
+    state.note=$('f-note').value.trim();
+    render();
+  }
+  ['f-plan','f-pct','f-used','f-limit','f-extra','f-reset','f-today','f-note'].forEach(function(id){ $(id).addEventListener('input',readForm); $(id).addEventListener('change',readForm); });
+
+  function fillForm(){
+    $('f-plan').value=state.plan||''; $('f-pct').value=state.pct===null?'':state.pct;
+    $('f-used').value=state.used===null?'':state.used; $('f-limit').value=state.limit===null?'':state.limit;
+    $('f-extra').value=state.extra===null?'':state.extra; $('f-reset').value=state.resetAt||'';
+    $('f-today').value=state.todayPct===null?'':state.todayPct; $('f-note').value=state.note||'';
+  }
+
+  var toast=$('toast'), toastTimer;
+  function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show');},3200); }
+
+  $('demoBtn').addEventListener('click',function(){
+    state={plan:'Ejemplo',pct:23,used:1200000,limit:5000000,extra:250000,resetAt:new Date(Date.now()+3*86400000+5*3600000).toISOString().slice(0,16),todayPct:6,note:'Datos de ejemplo genéricos, no son de nadie'};
+    fillForm(); render(); markUpdated(); showToast('Ejemplo genérico cargado y guardado en este navegador. Sustitúyelo por tus datos cuando quieras.');
+  });
+  $('clearBtn').addEventListener('click',function(){
+    state={plan:'',pct:null,used:null,limit:null,extra:null,resetAt:null,todayPct:null,note:''};
+    try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+    fillForm(); render(); showToast('Datos de uso vaciados y borrados de este navegador. Tus permisos y proyectos se quedan.');
+  });
+
+  document.querySelectorAll('.seg button').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.seg button').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active'); currentView=btn.dataset.view; render();
+    });
+  });
+
+  // JSON dialog
+  var dlg=$('jsonDialog');
+  $('jsonBtn').addEventListener('click',function(){ if(typeof dlg.showModal==='function') dlg.showModal(); });
+  $('jsonApply').addEventListener('click',function(){
+    var err=$('jsonError');
+    try{
+      var data=JSON.parse($('jsonInput').value);
+      err.style.display='none';
+      // applyImported is defined below; it handles usage, approvals and projects
+      applyImported(data);
+      dlg.close(); showToast('Datos aplicados. El panel ya muestra tus números.');
+    }catch(e){ err.textContent='Ese JSON no se puede leer. Revisa comas y comillas e inténtalo otra vez.'; err.style.display='block'; }
+  });
+
+  // Last updated + refresh + local persistence (this browser only, never sent anywhere)
+  var STORE_KEY='panel-muse-v1';
+  function persist(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(exportData())); }catch(e){}
+  }
+  function markUpdated(){
+    var t=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date());
+    var el=$('lastUpdated'); if(el) el.textContent='Última actualización: '+t;
+    persist();
+  }
+  $('refreshBtn').addEventListener('click',function(){ readForm(); render(); markUpdated(); showToast('Panel actualizado con los datos de «Mis datos».'); });
+
+  // Save / export / import (local only, in this tab; export downloads a JSON file you keep)
+  function exportData(){
+    return { plan:state.plan, weeklyUsedPct:state.pct, usedTokens:state.used, weeklyLimitTokens:state.limit, extraTokens:state.extra, resetAt:state.resetAt, todayPct:state.todayPct, note:state.note,
+      approvals:approvals, projects:projects };
+  }
+  function applyImported(data){
+    if(!data || typeof data!=='object') throw new Error('bad');
+    if(data.plan!==undefined) state.plan=String(data.plan||'');
+    if(data.weeklyUsedPct!==undefined) state.pct=data.weeklyUsedPct===null?null:parseFloat(data.weeklyUsedPct);
+    if(data.usedTokens!==undefined) state.used=data.usedTokens===null?null:parseFloat(data.usedTokens);
+    if(data.weeklyLimitTokens!==undefined) state.limit=data.weeklyLimitTokens===null?null:parseFloat(data.weeklyLimitTokens);
+    if(data.extraTokens!==undefined) state.extra=data.extraTokens===null?null:parseFloat(data.extraTokens);
+    if(data.resetAt!==undefined) state.resetAt=data.resetAt||null;
+    if(data.todayPct!==undefined) state.todayPct=data.todayPct===null?null:parseFloat(data.todayPct);
+    if(data.note!==undefined) state.note=String(data.note||'');
+    if(Array.isArray(data.approvals)) approvals=data.approvals.filter(function(a){return a&&a.title;}).map(function(a){return {title:String(a.title),desc:String(a.desc||''),status:['pendiente','aprobado','denegado'].indexOf(a.status)>=0?a.status:'pendiente'};});
+    if(Array.isArray(data.projects)) projects=data.projects.filter(function(p){return p&&p.name;}).map(sanitizeProject);
+    fillForm(); render(); renderApprovals(); renderProjects(); markUpdated();
+  }
+  $('saveBtn').addEventListener('click',function(){ readForm(); render(); markUpdated(); showToast('Guardado en este navegador. Estará aquí cuando vuelvas a abrir el panel.'); });
+  $('exportBtn').addEventListener('click',function(){
+    readForm();
+    var blob=new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='panel-muse-datos.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000); markUpdated(); showToast('JSON exportado. Guárdalo donde quieras y vuelve a importarlo cuando lo necesites.');
+  });
+  $('importBtn').addEventListener('click',function(){ $('importFile').click(); });
+  $('importFile').addEventListener('change',function(){
+    var f=$('importFile').files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){ try{ applyImported(JSON.parse(String(r.result))); showToast('Datos importados desde tu archivo JSON.'); }catch(e){ showToast('Ese archivo no es un JSON válido de Panel Muse.'); } $('importFile').value=''; };
+    r.readAsText(f);
+  });
+
+  // Approvals (in-session only, user-created) — states: pendiente / aprobado / denegado
+  var approvals=[];
+  function renderApprovals(){
+    var list=$('approvalList'); list.innerHTML='';
+    $('approvalEmpty').style.display=approvals.length?'none':'block';
+    var pending=approvals.filter(function(a){return a.status==='pendiente';}).length;
+    $('pendingCount').textContent = pending===0 && approvals.length ? 'Sin pendientes ✓' : pending+(pending===1?' pendiente':' pendientes');
+    document.querySelectorAll('[data-bind="pendingShort"]').forEach(function(el){ el.textContent=pending; });
+    approvals.forEach(function(a,idx){
+      var art=document.createElement('article'); art.className='approval'+(a.status!=='pendiente'?' done':'');
+      var top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:flex-start';
+      var h=document.createElement('h3'); h.textContent=a.title;
+      var tag=document.createElement('span'); tag.className='tag';
+      tag.textContent=a.status==='aprobado'?'Aprobado':a.status==='denegado'?'Denegado':'Pendiente';
+      if(a.status==='aprobado'){ tag.style.background='var(--green-bg)'; tag.style.color='var(--green)'; }
+      if(a.status==='denegado'){ tag.style.background='#fef2f2'; tag.style.color='var(--red)'; }
+      top.appendChild(h); top.appendChild(tag); art.appendChild(top);
+      if(a.desc){ var p=document.createElement('p'); p.textContent=a.desc; art.appendChild(p); }
+      var actions=document.createElement('div'); actions.className='approval-actions';
+      function mkBtn(label, cls, status){
+        var b=document.createElement('button'); if(cls) b.className=cls; b.textContent=label;
+        b.addEventListener('click',function(){ a.status=status; renderApprovals(); markUpdated(); showToast('Permiso marcado como '+status+'.'); });
+        return b;
+      }
+      if(a.status==='pendiente'){ actions.appendChild(mkBtn('✓ Aprobar','primary','aprobado')); actions.appendChild(mkBtn('✕ Denegar','','denegado')); }
+      else { actions.appendChild(mkBtn('Reabrir como pendiente','','pendiente')); }
+      var del=document.createElement('button'); del.textContent='Borrar';
+      del.addEventListener('click',function(){ approvals.splice(idx,1); renderApprovals(); markUpdated(); });
+      actions.appendChild(del);
+      art.appendChild(actions); list.appendChild(art);
+    });
+  }
+  $('approvalForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var t=$('a-title').value.trim(); if(!t) return;
+    approvals.unshift({title:t,desc:$('a-desc').value.trim(),status:'pendiente'});
+    $('a-title').value=''; $('a-desc').value=''; renderApprovals(); markUpdated(); showToast('Pendiente añadido a tu bandeja.');
+  });
+
+  // Projects — one field only. Public repo: panel fetches name, description and last commit by itself.
+  var projects=[
+    { name:'Panel Muse', desc:'Este panel: tu uso de Muse y tus pendientes, en la tablet.', repo:'pabloroche/panel-muse', link:'https://github.com/pabloroche/panel-muse', lastCommit:'', status:'En marcha', next:'Añadir mis proyectos reales y borrar los ejemplos', example:true },
+    { name:'Proyecto de ejemplo 1', desc:'Tarjeta de ejemplo. Bórrala con un toque y añade los tuyos.', repo:'', link:'', lastCommit:'', status:'En marcha', next:'Borrar este ejemplo', example:true },
+    { name:'Proyecto de ejemplo 2', desc:'Otro ejemplo para que veas cómo queda una tarjeta en pausa.', repo:'', link:'', lastCommit:'', status:'En pausa', next:'Borrar este ejemplo', example:true }
+  ];
+  var PROJECT_STATES=['En marcha','En pausa','Pendiente de redeploy'];
+  function sanitizeProject(p){
+    return { name:String(p.name||'Sin nombre'), desc:String(p.desc||''), link:String(p.link||''), repo:String(p.repo||''), lastCommit:String(p.lastCommit||''), status:PROJECT_STATES.indexOf(p.status)>=0?p.status:'En marcha', next:String(p.next||''), example:!!p.example };
+  }
+  function renderProjects(){
+    var grid=$('projectGrid'); grid.innerHTML='';
+    $('projectEmpty').style.display=projects.length?'none':'block';
+    projects.forEach(function(p,idx){
+      var card=document.createElement('div'); card.className='feat';
+      var head=document.createElement('div'); head.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:flex-start';
+      var h=document.createElement('h3'); h.style.margin='0'; h.textContent=p.name;
+      var del=document.createElement('button'); del.textContent='✕ Borrar'; del.className='btn'; del.style.minHeight='36px'; del.style.padding='6px 12px'; del.setAttribute('aria-label','Borrar '+p.name);
+      del.addEventListener('click',function(){ projects.splice(idx,1); renderProjects(); markUpdated(); showToast('Proyecto borrado.'); });
+      head.appendChild(h); head.appendChild(del); card.appendChild(head);
+      if(p.desc){ var d=document.createElement('p'); d.textContent=p.desc; d.style.marginTop='4px'; card.appendChild(d); }
+      if(p.lastCommit){ var c=document.createElement('p'); c.style.marginTop='8px'; c.style.fontSize='12px'; c.innerHTML='Último cambio: '; var cs=document.createElement('span'); cs.className='mono'; cs.textContent=p.lastCommit; c.appendChild(cs); card.appendChild(c); }
+      if(p.link){
+        var a=document.createElement('a'); a.href=p.link; a.target='_blank'; a.rel='noopener'; a.textContent='Abrir en GitHub →';
+        a.style.cssText='font-size:13px;font-weight:700;display:inline-block;margin-top:8px;min-height:36px'; card.appendChild(a);
+      }
+      var stLabel=document.createElement('label'); stLabel.textContent='Estado'; stLabel.style.marginTop='12px'; card.appendChild(stLabel);
+      var sel=document.createElement('select');
+      PROJECT_STATES.forEach(function(s){ var o=document.createElement('option'); o.textContent=s; o.value=s; if(s===p.status)o.selected=true; sel.appendChild(o); });
+      sel.addEventListener('change',function(){ p.status=sel.value; markUpdated(); });
+      card.appendChild(sel);
+      var nxLabel=document.createElement('label'); nxLabel.textContent='Próxima acción'; nxLabel.style.marginTop='10px'; card.appendChild(nxLabel);
+      var nx=document.createElement('input'); nx.type='text'; nx.value=p.next; nx.placeholder='Qué es lo siguiente aquí';
+      nx.addEventListener('change',function(){ p.next=nx.value.trim(); markUpdated(); });
+      card.appendChild(nx);
+      grid.appendChild(card);
+    });
+  }
+  function parseRepoInput(raw){
+    var original=String(raw||'').trim();
+    var isUrl=/^https?:\/\//i.test(original);
+    var isGithub=isUrl && /github\.com/i.test(original);
+    if(isUrl && !isGithub) return { link:original };
+    var v=original.replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/\.git$/i,'').replace(/\/+$/,'');
+    var parts=v.split('/').filter(Boolean);
+    if(parts.length>=2 && parts[0].indexOf(' ')<0 && parts[1].indexOf(' ')<0) return { repo:parts[0]+'/'+parts[1] };
+    if(isUrl) return { link:original };
+    return { name:original };
+  }
+  $('addMineBtn').addEventListener('click',function(){
+    var hint=$('addMineHint'); hint.style.display='block';
+    var input=$('p-input'); input.focus(); input.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  $('projectForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var raw=$('p-input').value.trim(); if(!raw) return;
+    var parsed=parseRepoInput(raw);
+    var statusEl=$('projectStatus');
+    if(!parsed.repo){
+      projects.unshift(sanitizeProject({ name:parsed.name||raw, link:parsed.link||'', status:'En marcha', next:'' }));
+      $('p-input').value=''; renderProjects(); markUpdated(); statusEl.textContent='Añadido como tarjeta manual: ponle estado y próxima acción en su tarjeta.';
+      showToast('Proyecto añadido como tarjeta manual.'); return;
+    }
+    statusEl.textContent='Buscando «'+parsed.repo+'» en GitHub…';
+    var base='https://api.github.com/repos/'+encodeURIComponent(parsed.repo.split('/')[0])+'/'+encodeURIComponent(parsed.repo.split('/')[1]);
+    Promise.all([
+      fetch(base).then(function(r){ if(!r.ok) throw new Error('repo'); return r.json(); }),
+      fetch(base+'/commits?per_page=1').then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
+    ]).then(function(res){
+      var info=res[0], commits=res[1]||[];
+      var last='';
+      if(commits.length){
+        var c=commits[0];
+        var when=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'}).format(new Date(c.commit.author.date));
+        last=String(c.sha).slice(0,7)+' · '+when+' · '+String(c.commit.message||'').split('\n')[0];
+      }
+      projects.unshift(sanitizeProject({ name:info.name||parsed.repo, desc:info.description||'', link:info.html_url||('https://github.com/'+parsed.repo), repo:parsed.repo, lastCommit:last, status:'En marcha', next:'' }));
+      $('p-input').value=''; renderProjects(); markUpdated(); statusEl.textContent='Listo: «'+(info.name||parsed.repo)+'» traído de GitHub, sin claves ni configuración.';
+      showToast('Proyecto traído de GitHub.');
+    }).catch(function(){
+      projects.unshift(sanitizeProject({ name:parsed.repo, link:'https://github.com/'+parsed.repo, repo:parsed.repo, status:'En marcha', next:'' }));
+      $('p-input').value=''; renderProjects(); markUpdated();
+      statusEl.textContent='No aparece como público (o no hay conexión), así que lo he añadido como tarjeta manual con estado y próxima acción.';
+      showToast('Añadido como tarjeta manual.');
+    });
+  });
+
+  tickClock(); setInterval(tickClock,20000);
+  setInterval(tickCountdown,1000);
+  // Load what this browser saved last time (usage, approvals, projects)
+  var loadedFromStore=false;
+  try{
+    var rawStored=localStorage.getItem(STORE_KEY);
+    if(rawStored){ applyImported(JSON.parse(rawStored)); loadedFromStore=true; }
+  }catch(e){}
+  if(!loadedFromStore){ render(); renderApprovals(); renderProjects(); }
+})();
+</script>
+</body>
+</html>

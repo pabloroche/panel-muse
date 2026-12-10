@@ -1,0 +1,5 @@
+services:
+  panel-muse:
+    build: .
+    ports:
+      - "8080:80"
